@@ -8,5 +8,6 @@ pub mod jieli;
 pub mod models;
 pub mod nexus;
 pub mod patcher;
+pub mod rescue;
 pub mod safety;
 pub mod ufw;

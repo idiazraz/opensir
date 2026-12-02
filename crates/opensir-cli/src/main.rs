@@ -18,7 +18,7 @@ use opensir_usb::repair::{
     prepare_dongle, probe_factory_hid, scan_repair_candidates, unstick_dongle,
 };
 use opensir_usb::scanner::{dump_usb_and_hid_inventory, scan_gamesir_devices};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(
@@ -119,6 +119,20 @@ enum Commands {
         #[arg(long)]
         dongle_updated: bool,
     },
+    /// Rescue a pad stuck in Mask-ROM (BR23 UBOOT, USB 4c4a:2342). Linux only, run as root.
+    Rescue {
+        /// BR23 loader blob, bring your own (jl-uboot-tool data/loaderblobs/usb/br23loader.bin)
+        #[arg(long, global = true)]
+        loader: Option<PathBuf>,
+        /// SCSI generic device; default: first /dev/sgN with vendor BR23
+        #[arg(long, global = true)]
+        device: Option<PathBuf>,
+        /// Bytes to read from physical 0 for backups
+        #[arg(long, global = true, default_value = "0x100000")]
+        size: String,
+        #[command(subcommand)]
+        action: RescueAction,
+    },
     /// 2.4G wireless re-pair tools
     Repair {
         #[command(subcommand)]
@@ -176,6 +190,30 @@ enum PatchAction {
         c4: Option<String>,
         #[arg(long)]
         theme: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum RescueAction {
+    /// Read the whole flash twice, save it if both reads match, show the bank layout
+    Backup { output: PathBuf },
+    /// Back up, then write FILE (or a slice of it) at physical ADDR, only changed 4 KB sectors.
+    /// Refuses writes that touch a valid bank, the header or 0xFC000.. (VM/BTIF/key_mac).
+    Write {
+        addr: String,
+        file: PathBuf,
+        /// Start offset inside FILE
+        #[arg(long, default_value = "0")]
+        from: String,
+        /// Bytes to take from FILE (default: to its end)
+        #[arg(long)]
+        len: Option<String>,
+        /// Where the automatic pre-write backup goes
+        #[arg(long, default_value = ".")]
+        backup_dir: PathBuf,
+        /// Actually write; without it this is a dry run
+        #[arg(long)]
+        yes: bool,
     },
 }
 
@@ -504,6 +542,9 @@ fn main() -> Result<()> {
 
             println!("{}", serde_json::to_string_pretty(&res)?);
         }
+        Commands::Rescue { loader, device, size, action } => {
+            rescue(loader.as_deref(), device, parse_num_u32(&size)? as usize, action)?
+        }
         Commands::Repair { action } => match action {
             RepairAction::Scan => {
                 let res = scan_repair_candidates()?;
@@ -532,5 +573,84 @@ fn main() -> Result<()> {
         }
     }
 
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn rescue(_: Option<&Path>, _: Option<PathBuf>, _: usize, _: RescueAction) -> Result<()> {
+    anyhow::bail!("Rescue needs Linux (SCSI passthrough). Boot a Linux live USB and run it there.")
+}
+
+#[cfg(target_os = "linux")]
+fn rescue(loader: Option<&Path>, device: Option<PathBuf>, size: usize, action: RescueAction) -> Result<()> {
+    use opensir_core::rescue::{layout, plan_rescue_write, FlashLayout};
+    use opensir_usb::rescue::{find_device, Rescue};
+    use std::io::Write as _;
+
+    fn show(what: &str, l: &FlashLayout) {
+        println!("{what}: EOFFSET 0x{:02X}", l.eoffset);
+        for b in &l.banks {
+            let state = if b.valid { "valid" } else if b.head.is_some() { "head ok, data CRC bad" } else { "no head" };
+            println!("  bank 0x{:05X}: {state}{}", b.addr, b.head.map(|h| format!(", len 0x{:X}", h.len)).unwrap_or_default());
+        }
+    }
+    let progress = |total: usize| {
+        move |n: usize| {
+            if n % 0x10000 < 0x1000 || n == total {
+                eprint!("\rreading {:3}%", n * 100 / total);
+                let _ = std::io::stderr().flush();
+            }
+        }
+    };
+    let backup = |dev: &mut Rescue, out: &Path| -> Result<Vec<u8>> {
+        let flash = dev.read_verified(size, &mut progress(2 * size))?;
+        eprintln!();
+        std::fs::write(out, &flash).with_context(|| format!("saving backup {}", out.display()))?;
+        println!("backup: {} ({} bytes, two reads matched)", out.display(), flash.len());
+        Ok(flash)
+    };
+
+    let path = match device {
+        Some(p) => p,
+        None => find_device()?,
+    };
+    let mut dev = Rescue::open(&path, loader).with_context(|| format!("opening {}", path.display()))?;
+    println!("{}: flash ID 0x{:06X}", path.display(), dev.flash_id()?);
+
+    match action {
+        RescueAction::Backup { output } => {
+            let flash = backup(&mut dev, &output)?;
+            match layout(&flash) {
+                Ok(l) => show("layout", &l),
+                Err(e) => println!("layout: {e}"),
+            }
+        }
+        RescueAction::Write { addr, file, from, len, backup_dir, yes } => {
+            let src = std::fs::read(&file).with_context(|| format!("reading {}", file.display()))?;
+            let from = parse_num_u32(&from)? as usize;
+            let end = match len {
+                Some(l) => from + parse_num_u32(&l)? as usize,
+                None => src.len(),
+            };
+            let data = src.get(from..end).context("--from/--len outside FILE")?;
+            let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+            let flash = backup(&mut dev, &backup_dir.join(format!("opensir-rescue-{secs}.bin")))?;
+            let addr = parse_num_u32(&addr)?;
+            let plan = plan_rescue_write(&flash, addr, data).map_err(|e| anyhow::anyhow!("refused: {e}"))?;
+            show("before", &plan.before);
+            show("after", &plan.after_layout);
+            println!("{} sector(s) change: {:X?}", plan.sectors.len(), plan.sectors);
+            if plan.sectors.is_empty() {
+                println!("flash already holds this data; nothing to write");
+            } else if !yes {
+                println!("dry run: add --yes to write");
+            } else {
+                let n = plan.sectors.len();
+                dev.apply(&plan, &mut |i, s| eprint!("\rwriting sector 0x{s:05X} ({}/{n})", i + 1))?;
+                eprintln!();
+                println!("done: every sector read back and matched. Unplug and replug the pad.");
+            }
+        }
+    }
     Ok(())
 }

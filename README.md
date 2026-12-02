@@ -44,6 +44,27 @@ npm install
 npm run tauri dev
 ```
 
+## Rescue (Mask-ROM recovery)
+
+If a bad flash leaves the controller in Mask-ROM (`lsusb` shows `4c4a:2342`, "BR23UBOOT1.00"), OpenSir can back up and repair the flash over USB mass storage. This works on Linux only. On macOS the system storage driver holds the device, so boot a Linux live USB instead.
+
+You need the BR23 loader blob from [kagaimiq/jl-uboot-tool](https://github.com/kagaimiq/jl-uboot-tool) (`data/loaderblobs/usb/br23loader.bin`). OpenSir does not ship it.
+
+```bash
+sudo modprobe sg
+sudo opensir rescue --loader br23loader.bin backup pad-backup.bin
+sudo opensir rescue --loader br23loader.bin write 0x76000 flash3.bin --from 0x66000 --len 0x4000
+```
+
+`write` always reads the whole flash twice and saves a backup first. It then writes only the 4 KB sectors that change and reads each one back. It refuses to write when the change would:
+
+- touch a bank that currently boots;
+- break the flash header;
+- reach `0xFC000` or above (settings, Bluetooth pairing, calibration);
+- leave a bootable flash unbootable.
+
+Without `--yes` it is a dry run.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) — especially if you have a physical G7 Pro on Windows/macOS/Linux and want to submit verified USB descriptor dumps or clean-room patch offsets!

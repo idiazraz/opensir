@@ -1,4 +1,4 @@
-name: CI & Cross-Platform Release
+name: CI & release
 
 on:
   push:
@@ -27,6 +27,12 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            app-tauri/src-tauri
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -38,7 +44,7 @@ jobs:
       - name: Build Tauri frontend
         working-directory: app-tauri
         run: |
-          npm install
+          npm ci
           npm run build
 
       - name: Check Tauri Rust backend
@@ -47,7 +53,7 @@ jobs:
 
   release:
     needs: test
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     strategy:
@@ -100,7 +106,7 @@ jobs:
       - name: Build Tauri Desktop App
         working-directory: app-tauri
         run: |
-          npm install
+          npm ci
           npx tauri build --target ${{ matrix.target }}
 
       - name: Upload Release Artifacts

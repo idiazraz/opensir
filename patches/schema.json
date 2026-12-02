@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenSir Firmware Patch Manifest",
+  "type": "object",
+  "required": ["id", "name", "target_family", "target_role", "operations"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "target_family": { "type": "string", "enum": ["g7_pro", "t7_pro"] },
+    "target_role": { "type": "string", "enum": ["dongle", "controller"] },
+    "expected_input_sha256": { "type": ["string", "null"] },
+    "notes": { "type": "string" },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["fixed_bytes", "dock_rgb_stage", "color_id_byte", "rekey_header"]
+          }
+        }
+      }
+    },
+    "checksums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "start", "end", "write_offset"]
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "example-g7pro-dock-rgb-template",
+  "name": "G7 Pro Dock RGB & Color ID Template (Dry-Run Example)",
+  "description": "Template manifest demonstrating how clean-room Dock RGB, Color Theme ID, and CRC rules are structured. Replace placeholder offsets with hardware-verified offsets from your local official firmware image.",
+  "target_family": "g7_pro",
+  "target_role": "controller",
+  "expected_input_sha256": null,
+  "notes": "Dry-run template only. Verify offsets against your own official firmware dump before flashing.",
+  "operations": [
+    {
+      "kind": "dock_rgb_stage",
+      "stage": "c1_0_25",
+      "offset": 16,
+      "format": "rgb24"
+    },
+    {
+      "kind": "dock_rgb_stage",
+      "stage": "c2_26_50",
+      "offset": 20,
+      "format": "rgb24"
+    },
+    {
+      "kind": "dock_rgb_stage",
+      "stage": "c3_51_75",
+      "offset": 24,
+      "format": "rgb24"
+    },
+    {
+      "kind": "dock_rgb_stage",
+      "stage": "c4_76_100",
+      "offset": 28,
+      "format": "rgb24"
+    }
+  ],
+  "checksums": [
+    {
+      "kind": "crc16_xmodem",
+      "start": 4,
+      "end": 32,
+      "write_offset": 2,
+      "little_endian": true
+    }
+  ]
+}

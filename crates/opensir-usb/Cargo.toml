@@ -1,0 +1,21 @@
+[package]
+name = "opensir-usb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+opensir-core = { path = "../opensir-core" }
+nusb = { workspace = true }
+hidapi = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+zip = { workspace = true }
+chrono = { workspace = true }
+sysinfo = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+libloading = "0.8"

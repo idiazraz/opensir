@@ -1,0 +1,46 @@
+{
+  "vid": "0x3537",
+  "editions": [
+    {
+      "id": "wuchang",
+      "name": "Wuchang: Fallen Feathers",
+      "controller_version": "5.4.2",
+      "dongle_version": "5.1.9",
+      "xbox_wireless": true,
+      "xbox_360_rgh_only": false,
+      "notes": "Unlocks native Xbox One / Xbox Series X|S 2.4G wireless play."
+    },
+    {
+      "id": "zzz",
+      "name": "Zenless Zone Zero (ZZZ)",
+      "controller_version": "6.3.7",
+      "dongle_version": "6.1.3",
+      "xbox_wireless": true,
+      "xbox_360_rgh_only": false,
+      "notes": "Dongle and controller share PID 0x105D on ZZZ — keep only one plugged in when flashing or re-pairing."
+    },
+    {
+      "id": "stock",
+      "name": "Original Factory Stock",
+      "controller_version": "2.5.1",
+      "dongle_version": "1.5.5",
+      "xbox_wireless": false,
+      "xbox_360_rgh_only": false,
+      "notes": "Clean restore to factory stock firmware."
+    },
+    {
+      "id": "xbox360_rgh",
+      "name": "Xbox 360 Console Mode (RGH / UsbdSecPatch)",
+      "controller_version": "6.3.7",
+      "dongle_version": "6.0.9",
+      "xbox_wireless": false,
+      "xbox_360_rgh_only": true,
+      "notes": "Dongle-only patch for modded Xbox 360 consoles running UsbdSecPatch. Do not use for Xbox One or Series X|S."
+    }
+  ],
+  "key_groups": [
+    { "key_hex": "0xFFFF", "label": "Unkeyed / Universal JieLi UFW default" },
+    { "key_hex": "0x4317", "label": "Legacy G7 Pro dongle bootloader key group" },
+    { "key_hex": "0x86E1", "label": "Newer G7 Pro factory dongle batch (1.5.3 / 1.5.5+)" }
+  ]
+}

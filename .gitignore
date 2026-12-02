@@ -1,0 +1,26 @@
+# Build artifacts
+target/
+**/target/
+app-tauri/node_modules/
+app-tauri/dist/
+
+# Firmware binaries & proprietary files (BYOF - never commit copyrighted firmware)
+*.bin
+*.ufw
+*.dll
+*.exe
+*.appx
+*.msix
+
+# Private device logs, pairing backups, diagnostic archives
+Logs_PRIVATE/
+Backups_PRIVATE/
+*.zip
+*.key
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

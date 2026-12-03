@@ -102,6 +102,20 @@ pub fn validate_flash_preflight(
                 });
             }
 
+            if let Some(f) = dev.family.filter(|f| !f.verified()) {
+                if !plan.allow_untested && !plan.dry_run {
+                    issues.push(SafetyIssue {
+                        code: "UNTESTED_DEVICE".into(),
+                        severity: IssueSeverity::Error,
+                        i18n_key: "err.UNTESTED_DEVICE".into(),
+                        message: format!(
+                            "OpenSir has not been tested on the {} yet. Flashing may brick it. Back it up first and pass --allow-untested to continue.",
+                            f.info().0
+                        ),
+                    });
+                }
+            }
+
             if matches!(dev.mode, UsbMode::XInputHid) {
                 issues.push(SafetyIssue {
                     code: "WRONG_USB_MODE".into(),
@@ -145,7 +159,7 @@ pub fn validate_flash_preflight(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::DockRgbConfig;
+    use crate::models::{DeviceFamily, DockRgbConfig};
 
     fn sample_dev(role: DeviceRole, mode: UsbMode) -> DetectedDevice {
         DetectedDevice {
@@ -177,7 +191,24 @@ mod tests {
             dongle_already_updated: false,
             force_skip_dongle_warning: false,
             dry_run: false,
+            allow_untested: false,
         }
+    }
+
+    #[test]
+    fn untested_family_needs_ack() {
+        let mut dev = sample_dev(DeviceRole::Dongle, UsbMode::XboxGip);
+        dev.family = Some(DeviceFamily::T7Pro);
+        let mut plan = base_plan();
+        let rep = validate_flash_preflight(std::slice::from_ref(&dev), &plan, &[], false);
+        assert!(!rep.can_proceed && rep.issues.iter().any(|i| i.code == "UNTESTED_DEVICE"));
+        plan.allow_untested = true;
+        let rep = validate_flash_preflight(std::slice::from_ref(&dev), &plan, &[], false);
+        assert!(rep.issues.iter().all(|i| i.code != "UNTESTED_DEVICE"));
+        dev.family = Some(DeviceFamily::G7Pro);
+        plan.allow_untested = false;
+        let rep = validate_flash_preflight(&[dev], &plan, &[], false);
+        assert!(rep.issues.iter().all(|i| i.code != "UNTESTED_DEVICE"));
     }
 
     #[test]

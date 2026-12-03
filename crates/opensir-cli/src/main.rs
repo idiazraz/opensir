@@ -110,6 +110,9 @@ enum Commands {
         yes: bool,
         #[arg(long)]
         keep_region_a: bool,
+        /// Allow flashing a device family OpenSir has not tested on hardware
+        #[arg(long)]
+        allow_untested: bool,
         #[arg(long)]
         session_key: Option<String>,
         #[arg(long)]
@@ -475,6 +478,7 @@ fn main() -> Result<()> {
             dry_run,
             yes,
             keep_region_a,
+            allow_untested,
             session_key,
             rekey_from,
             rekey_to,
@@ -505,6 +509,7 @@ fn main() -> Result<()> {
                 dongle_already_updated: dongle_updated,
                 force_skip_dongle_warning: false,
                 dry_run,
+                allow_untested,
             };
 
             let devices = scan_gamesir_devices(false)?;

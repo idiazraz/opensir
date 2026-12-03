@@ -2356,6 +2356,7 @@ dependencies = [
  "chrono",
  "hex",
  "hidapi",
+ "libc",
  "libloading 0.8.9",
  "nusb",
  "opensir-core",

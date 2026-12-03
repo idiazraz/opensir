@@ -2,12 +2,83 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 use thiserror::Error;
 
-/// Supported GameSir controller families.
+/// GameSir device families, matching the devices GameSir Nexus 2.5.26 supports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeviceFamily {
+    G7,
+    G7Se,
+    G7SePlus,
+    G7Mini,
     G7Pro,
+    K1,
+    K1Flux,
+    K2x,
+    T3Pro,
+    T7,
     T7Pro,
+    T7ProW,
+    TurboDrive,
+}
+
+impl DeviceFamily {
+    pub const ALL: [DeviceFamily; 13] = [
+        Self::G7, Self::G7Se, Self::G7SePlus, Self::G7Mini, Self::G7Pro, Self::K1, Self::K1Flux,
+        Self::K2x, Self::T3Pro, Self::T7, Self::T7Pro, Self::T7ProW, Self::TurboDrive,
+    ];
+
+    /// Display name and lowercase product-string needles (most specific families are matched first).
+    pub fn info(self) -> (&'static str, &'static [&'static str]) {
+        match self {
+            Self::G7 => ("G7", &["g7"]),
+            Self::G7Se => ("G7 SE", &["g7 se", "g7se"]),
+            Self::G7SePlus => ("G7 SE Plus", &["g7 se plus", "g7se plus", "g7se+", "g7 se+"]),
+            Self::G7Mini => ("G7 Mini", &["g7 mini", "g7mini"]),
+            Self::G7Pro => ("G7 Pro", &["g7 pro", "g7pro"]),
+            Self::K1 => ("KALEID (K1)", &["kaleid", "k1"]),
+            Self::K1Flux => ("K1 Flux", &["k1 flux", "k1flux"]),
+            Self::K2x => ("K2X", &["k2x"]),
+            Self::T3Pro => ("T3 Pro", &["t3 pro", "t3pro"]),
+            Self::T7 => ("T7", &["t7"]),
+            Self::T7Pro => ("T7 Pro", &["t7 pro", "t7pro"]),
+            Self::T7ProW => ("T7 Pro W", &["t7 pro w", "t7pro w", "t7prow"]),
+            Self::TurboDrive => ("Turbo Drive", &["turbo drive", "turbodrive"]),
+        }
+    }
+
+    /// Folder of this family's firmware inside a Nexus resource extraction (`Core/FirmwarePackages/<dir>`).
+    pub fn firmware_dir(self) -> &'static str {
+        match self {
+            Self::G7 => "G7",
+            Self::G7Se => "G7SE",
+            Self::G7SePlus => "G7SEPlus",
+            Self::G7Mini => "G7Mini",
+            Self::G7Pro => "G7Pro",
+            Self::K1 => "K1",
+            Self::K1Flux => "K1Flux",
+            Self::K2x => "K2X",
+            Self::T3Pro => "T3Pro",
+            Self::T7 | Self::T7Pro => "T7Pro",
+            Self::T7ProW => "T7ProW",
+            Self::TurboDrive => "TurboDrive",
+        }
+    }
+
+    /// Tested on real hardware. Writes to other families need an explicit "untested" acknowledgement.
+    pub fn verified(self) -> bool {
+        self == Self::G7Pro
+    }
+
+    /// Picks the family whose longest needle appears in a USB product string.
+    pub fn from_product(product: &str) -> Option<Self> {
+        let p = product.to_ascii_lowercase();
+        Self::ALL
+            .iter()
+            .flat_map(|&f| f.info().1.iter().map(move |n| (f, *n)))
+            .filter(|(_, n)| p.contains(n))
+            .max_by_key(|(_, n)| n.len())
+            .map(|(f, _)| f)
+    }
 }
 
 /// Hardware role on the USB bus.
@@ -239,6 +310,9 @@ pub struct FlashPlan {
     pub dongle_already_updated: bool,
     pub force_skip_dongle_warning: bool,
     pub dry_run: bool,
+    /// User accepted writing to a device family OpenSir has not tested on hardware.
+    #[serde(default)]
+    pub allow_untested: bool,
 }
 
 /// Progress update emitted during firmware flashing.

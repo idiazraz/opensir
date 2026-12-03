@@ -44,6 +44,14 @@ npm install
 npm run tauri dev
 ```
 
+## Supported devices
+
+The devices GameSir Nexus 2.5.26 supports: G7, G7 SE, G7 SE Plus, G7 Mini, G7 Pro, KALEID (K1), K1 Flux, K2X, T3 Pro, T7, T7 Pro, T7 Pro W, Turbo Drive.
+
+Only the **G7 Pro** has been tested on real hardware. The rest use the same code paths but are untested: flashing them requires `--allow-untested`, and you should take a backup first.
+
+Settings protocol: [docs/protocol.md](docs/protocol.md).
+
 ## Rescue (Mask-ROM recovery)
 
 If a bad flash leaves the controller in Mask-ROM (`lsusb` shows `4c4a:2342`, "BR23UBOOT1.00"), OpenSir can back up and repair the flash over USB mass storage. This works on Linux only. On macOS the system storage driver holds the device, so boot a Linux live USB instead.

@@ -88,6 +88,8 @@ struct ExecuteFlashReq {
     write_enabled: bool,
     #[serde(default)]
     keep_region_a: bool,
+    #[serde(default)]
+    allow_untested: bool,
     rekey_from: Option<String>,
     rekey_to: Option<String>,
 }
@@ -137,6 +139,7 @@ fn preflight_flash(req: PreflightReq) -> Result<PreflightReport, String> {
         dongle_already_updated: req.dongle_already_updated,
         force_skip_dongle_warning: false,
         dry_run: req.dry_run,
+        allow_untested: false,
     };
     Ok(validate_flash_preflight(&devices, &plan, &conflicts, false))
 }
@@ -160,7 +163,15 @@ fn execute_flash(app: AppHandle, req: ExecuteFlashReq) -> Result<String, String>
         dongle_already_updated: req.dongle_already_updated,
         force_skip_dongle_warning: false,
         dry_run: req.dry_run,
+        allow_untested: req.allow_untested,
     };
+    if req.write_enabled {
+        let devices = scan_gamesir_devices(false).map_err(|e| e.to_string())?;
+        let report = validate_flash_preflight(&devices, &plan, &detect_conflicting_apps(), false);
+        if let Some(e) = report.issues.iter().find(|i| i.code == "UNTESTED_DEVICE") {
+            return Err(e.message.clone());
+        }
+    }
 
     let mut emit_progress = |p: opensir_core::models::FlashProgress| {
         let _ = app.emit("flash-progress", &p);

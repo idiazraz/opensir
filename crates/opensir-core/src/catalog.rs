@@ -122,10 +122,9 @@ pub fn classify_gamesir_device(
     bcd_device: u16,
 ) -> (Option<DeviceFamily>, DeviceRole, Option<Edition>) {
     let prod_lower = product.unwrap_or_default().to_ascii_lowercase();
-    let family = if prod_lower.contains("t7") {
-        Some(DeviceFamily::T7Pro)
-    } else if prod_lower.contains("g7")
-        || matches!(
+    let family = if let Some(f) = DeviceFamily::from_product(&prod_lower) {
+        Some(f)
+    } else if matches!(
             pid,
             PID_G7PRO_BASE
                 | PID_G7PRO_DONGLE_ALT
@@ -161,7 +160,9 @@ pub fn classify_gamesir_device(
     };
 
     let major = (bcd_device >> 8) as u8;
-    let edition = if matches!(pid, PID_G7PRO_ZZZ_SHARED | PID_G7PRO_ZZZ_DONGLE)
+    let edition = if family != Some(DeviceFamily::G7Pro) {
+        None
+    } else if matches!(pid, PID_G7PRO_ZZZ_SHARED | PID_G7PRO_ZZZ_DONGLE)
         || prod_lower.contains("zzz")
         || major == 6
     {
@@ -199,5 +200,21 @@ mod tests {
         assert_eq!(fam, Some(DeviceFamily::G7Pro));
         assert_eq!(role, DeviceRole::Unknown);
         assert_eq!(ed, Some(Edition::Zzz));
+    }
+
+    #[test]
+    fn families_from_product_strings() {
+        let f = |s| DeviceFamily::from_product(s);
+        assert_eq!(f("GameSir-G7 Pro"), Some(DeviceFamily::G7Pro));
+        assert_eq!(f("GameSir G7 SE Plus"), Some(DeviceFamily::G7SePlus));
+        assert_eq!(f("GameSir-G7 SE"), Some(DeviceFamily::G7Se));
+        assert_eq!(f("GameSir-G7"), Some(DeviceFamily::G7));
+        assert_eq!(f("GameSir-T7 Pro W"), Some(DeviceFamily::T7ProW));
+        assert_eq!(f("GameSir-T7"), Some(DeviceFamily::T7));
+        assert_eq!(f("GameSir K1 Flux"), Some(DeviceFamily::K1Flux));
+        assert_eq!(f("Xbox Controller"), None);
+        let (fam, _, ed) = classify_gamesir_device(0x1234, Some("GameSir-T3 Pro"), 0x0600);
+        assert_eq!((fam, ed), (Some(DeviceFamily::T3Pro), None), "no G7 Pro edition guess for other families");
+        assert!(DeviceFamily::ALL.iter().filter(|f| f.verified()).eq([DeviceFamily::G7Pro].iter()));
     }
 }

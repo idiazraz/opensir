@@ -3,6 +3,7 @@
 //! safety preflight, and multi-language strings for OpenSir.
 
 pub mod catalog;
+pub mod config;
 pub mod i18n;
 pub mod jieli;
 pub mod models;

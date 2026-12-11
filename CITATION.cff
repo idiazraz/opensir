@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+title: "opensir"
+abstract: "Open, cross-platform tools for the GameSir G7 Pro: config, firmware manager, rescue"
+type: software
+authors:
+  - alias: idiazraz
+repository-code: "https://github.com/idiazraz/opensir"
+license: MIT

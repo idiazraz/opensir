@@ -1,5 +1,7 @@
 # OpenSir
 
+[![CI](https://github.com/idiazraz/opensir/actions/workflows/release.yml/badge.svg)](https://github.com/idiazraz/opensir/actions/workflows/release.yml) [![CodeQL](https://github.com/idiazraz/opensir/actions/workflows/codeql.yml/badge.svg)](https://github.com/idiazraz/opensir/actions/workflows/codeql.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/idiazraz/opensir/badge)](https://scorecard.dev/viewer/?uri=github.com/idiazraz/opensir) [![License](https://img.shields.io/github/license/idiazraz/opensir)](LICENSE) [![Release](https://img.shields.io/github/v/release/idiazraz/opensir?include_prereleases&sort=semver)](https://github.com/idiazraz/opensir/releases)
+
 **Free, open-source, cross-platform GameSir G7 Pro utility suite (macOS · Windows · Linux).**
 
 No paywalls, no hardware-locked license keys, no Windows Developer Mode hacks, no sideloaded UWP apps.
@@ -76,3 +78,7 @@ Without `--yes` it is a dry run.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) — especially if you have a physical G7 Pro on Windows/macOS/Linux and want to submit verified USB descriptor dumps or clean-room patch offsets!
+
+## Security
+
+Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).

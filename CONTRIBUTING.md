@@ -15,3 +15,14 @@ Plug in **one** device at a time (Dongle or Controller) and run:
 cargo run -p opensir-cli -- inspect-usb --all --json > usb_dump.json
 ```
 Or click **Export Diagnostics (.zip)** in the GUI (serial numbers are redacted by default).
+
+## Running the checks
+
+```bash
+cargo test --workspace
+cargo clippy --workspace
+```
+
+## License
+
+By contributing you agree your work is released under this repository's licence (MIT).

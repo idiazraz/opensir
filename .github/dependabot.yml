@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      all:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      all:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: "/app-tauri"
+    schedule: { interval: weekly }
+    groups:
+      all:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: "/app-tauri/src-tauri"
+    schedule: { interval: weekly }
+    groups:
+      all:
+        patterns: ["*"]

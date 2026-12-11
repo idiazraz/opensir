@@ -26,4 +26,4 @@ chrono = { version = "0.4", features = ["serde"] }
 nusb = "0.2"
 hidapi = { version = "2", features = ["macos-shared-device"] }
 sysinfo = "0.33"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
